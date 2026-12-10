@@ -230,6 +230,12 @@ tr:hover td{background:var(--bg3)}
 .ex-tbl.drag td{cursor:grabbing}
 .ex-tbl td.me::after{content:'';position:absolute;top:4px;right:4px;width:7px;height:7px;border-radius:50%;background:#fff;opacity:.9}
 #ex-pick{margin-top:10px;font-size:13px;color:var(--text2)}
+.fee-in{width:78px;padding:4px 6px;background:var(--bg3);border:1px solid var(--border);border-radius:5px;color:var(--text);font-family:var(--font);font-size:12px;text-align:right}
+.fee-tbl{width:100%;border-collapse:collapse;font-size:13px}
+.fee-tbl th{font-size:11px;color:var(--text3);font-weight:500;padding:6px 8px;text-align:right}
+.fee-tbl th:first-child,.fee-tbl td:first-child{text-align:left}
+.fee-tbl td{padding:6px 8px;text-align:right;border-top:1px solid var(--border);font-variant-numeric:tabular-nums}
+.fee-warn{background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.4);color:var(--text);border-radius:8px;padding:10px 12px;font-size:12px;margin-bottom:12px}
 .ex-tbl th.rowh{text-align:right;padding-right:8px;color:var(--text2)}
 .ex-msg{border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.55;margin-bottom:14px;border:1px solid var(--border);background:var(--bg3)}
 .ex-msg.ok{border-color:var(--green)}.ex-msg.warn{border-color:#f59e0b}.ex-msg.bad{border-color:var(--red)}
@@ -272,6 +278,7 @@ tr:hover td{background:var(--bg3)}
   <div class="nav-item" onclick="showPage('notes',this)"><i class="ti ti-notes"></i> Notes</div>
   <div class="nav-item" onclick="showPage('market',this)"><i class="ti ti-world"></i> Marchés</div>
   <div class="nav-item" onclick="showPage('expect',this)"><i class="ti ti-table"></i> Espérance de gain</div>
+  <div class="nav-item" onclick="showPage('fees',this)"><i class="ti ti-receipt"></i> Frais &amp; commissions</div>
   <div style="flex:1"></div>
 
   <!-- COACH PANEL -->
@@ -547,6 +554,41 @@ tr:hover td{background:var(--bg3)}
       </div>
     </div>
 
+    <!-- FRAIS -->
+    <div id="page-fees" class="page">
+      <div class="m-note">Choisis comment les commissions sont calculées pour le compte sélectionné. Tous les calculs du journal (historique, dashboard, récap PDF) utilisent ce profil pour les nouveaux trades et les imports. Les trades déjà enregistrés gardent leur commission, sauf si tu cliques sur « Recalculer ».</div>
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-title">Profil de commissions <span id="fee-acc" style="text-transform:none;color:var(--text3)"></span></div>
+        <div class="ex-sim" style="grid-template-columns:minmax(220px,320px) 1fr;align-items:end">
+          <div class="field"><label>Courtier / forfait</label>
+            <select id="fee-plan" onchange="feeSetPlan(this.value)">
+              <option value="apex">Apex / Rithmic (tarifs actuels du journal)</option>
+              <option value="free">NinjaTrader — forfait Free</option>
+              <option value="monthly">NinjaTrader — forfait Monthly</option>
+              <option value="lifetime">NinjaTrader — forfait Lifetime</option>
+            </select></div>
+          <div id="fee-plan-note" style="font-size:12px;color:var(--text3);padding-bottom:8px"></div>
+        </div>
+        <div id="fee-warn"></div>
+        <div style="overflow:auto"><table class="fee-tbl" id="fee-tbl"></table></div>
+        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="feeRecalc()"><i class="ti ti-refresh"></i> Recalculer les trades fermés de ce compte</button><button class="btn" onclick="feeReset()">Remettre les valeurs par défaut</button></div>
+      </div>
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-title">Frais fixes mensuels <span style="text-transform:none;color:var(--text3)">abonnements de données, plateforme…</span></div>
+        <div class="ex-sim" style="grid-template-columns:repeat(4,minmax(110px,1fr));align-items:end">
+          <div class="field"><label>Libellé</label><input type="text" id="fx-label" oninput="feeSaveFixed()"></div>
+          <div class="field"><label>Montant / mois</label><input type="number" id="fx-amount" min="0" step="0.01" oninput="feeSaveFixed()"></div>
+          <div class="field"><label>Devise</label><select id="fx-cur" onchange="feeSaveFixed()"><option value="USD">$ (USD)</option><option value="EUR">€ (EUR)</option></select></div>
+          <div class="field"><label>Taux 1 € = … $</label><input type="number" id="fx-rate" min="0" step="0.0001" placeholder="ex. 1.1600" oninput="feeSaveFixed()"></div>
+        </div>
+        <div id="fx-note" style="font-size:12px;color:var(--text3);margin-top:6px"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Résultat par mois <span style="text-transform:none;color:var(--text3)">trades fermés du compte sélectionné</span></div>
+        <div style="overflow:auto"><table class="fee-tbl" id="fee-months"></table></div>
+      </div>
+    </div>
+
   </div>
 </div>
 
@@ -677,6 +719,7 @@ tr:hover td{background:var(--bg3)}
     <button class="bnav-btn" onclick="showPageM('notes',this)"><i class="ti ti-notes"></i>Notes</button>
     <button class="bnav-btn" onclick="showPageM('market',this)"><i class="ti ti-world"></i>Marchés</button>
     <button class="bnav-btn" onclick="showPageM('expect',this)"><i class="ti ti-table"></i>Espérance</button>
+    <button class="bnav-btn" onclick="showPageM('fees',this)"><i class="ti ti-receipt"></i>Frais</button>
   </div>
 </nav>
 
@@ -709,6 +752,8 @@ function getCommission(symbol,lots){
   // Remove trailing contract month codes (e.g. MGC DEC 25 → MGC)
   s=COMM_ALIASES[s]||s.replace(/[A-Z]{1,2}\d+$/,'').replace(/\s/g,'');
   s=COMM_ALIASES[s]||s;
+  var fcfg=feeCfg();
+  if(fcfg.plan!=='apex'){var rt=feeRoot(s);return rt?2*feeSide(rt,fcfg)*(parseFloat(lots)||1):0;}
   var rate=COMMISSIONS[s];
   if(!rate){
     // Partial match: find longest key that is a prefix of s
@@ -756,7 +801,7 @@ document.getElementById('f-date').value=new Date().toISOString().split('T')[0];
 var sb=localStorage.getItem(balKey());if(sb)document.getElementById('account-balance').value=sb;
 loadTrades();
 
-var PAGE_TITLES={dashboard:'Dashboard',import:'Import CSV',add:'Nouveau trade',trades:'Historique',notes:'Notes',market:'Marchés',expect:'Espérance de gain'};
+var PAGE_TITLES={dashboard:'Dashboard',import:'Import CSV',add:'Nouveau trade',trades:'Historique',notes:'Notes',market:'Marchés',expect:'Espérance de gain',fees:'Frais & commissions'};
 
 // ===== MARCHES =====
 function defaultMarket(){
@@ -1024,6 +1069,97 @@ function renderSim(){
    '<div class="ex-kpi"><div class="l">Série de pertes typique</div><div class="v">≈ '+Math.round(streak)+'</div><div class="s">de suite, sur '+n+' trades</div></div>';
 }
 
+
+// ===== FRAIS & COMMISSIONS =====
+// Tarifs NinjaTrader publiés (par côté, par contrat). Source : ninjatrader.com, page des frais, état au 14/08/2026 — mis à jour chaque trimestre.
+var NT_PLANS={free:{micro:0.39,std:1.29},monthly:{micro:0.29,std:0.99},lifetime:{micro:0.09,std:0.59}};
+var NT_MICROS=['MGC','MNQ','MES','MCL','M2K','MYM','SIL','MBT'];
+var FEE_CONTRACTS=['MGC','MNQ','MES','MCL','M2K','MYM','GC','NQ','ES','CL'];
+var FEE_DEFAULT={plan:'apex',clearing:0.19,exch:{MCL:0.61},fixed:{label:'Données CME Group niveau 2',amount:48,cur:'USD',rate:''}};
+var _feeCache={};
+function feeKey(){return 'tj_fees_'+currentAccount;}
+function feeCfg(){
+  var k=feeKey();if(_feeCache[k])return _feeCache[k];
+  var c=null;try{c=JSON.parse(localStorage.getItem(k)||'null');}catch(e){}
+  var d=JSON.parse(JSON.stringify(FEE_DEFAULT));
+  if(c){d.plan=c.plan||d.plan;if(typeof c.clearing==='number')d.clearing=c.clearing;if(c.exch)d.exch=c.exch;if(c.fixed)d.fixed=Object.assign(d.fixed,c.fixed);}
+  _feeCache[k]=d;return d;
+}
+function feeSave(c){_feeCache[feeKey()]=c;try{localStorage.setItem(feeKey(),JSON.stringify(c));}catch(e){}}
+function feeRoot(s){var best='';Object.keys(COMMISSIONS).forEach(function(k){if(s.indexOf(k)===0&&k.length>best.length)best=k;});return best;}
+function feeSide(root,c){
+  var pl=NT_PLANS[c.plan]||NT_PLANS.free;
+  var comm=NT_MICROS.indexOf(root)>=0?pl.micro:pl.std;
+  return comm+(c.clearing||0)+(c.exch[root]||0);
+}
+function feeFixedUSD(c){var f=c.fixed,a=parseFloat(f.amount)||0;if(f.cur==='EUR'){var r=parseFloat(f.rate);return r>0?a*r:null;}return a;}
+function renderFees(){
+  var c=feeCfg(),acc=(userAccounts.find(function(a){return a.id===currentAccount;})||{label:currentAccount});
+  document.getElementById('fee-acc').textContent='— compte : '+acc.label;
+  document.getElementById('fee-plan').value=c.plan;
+  var note=document.getElementById('fee-plan-note'),warn=document.getElementById('fee-warn'),tb=document.getElementById('fee-tbl');
+  if(c.plan==='apex'){
+    note.textContent='Tarifs aller-retour par contrat utilisés jusqu’ici (Apex / Rithmic). Non modifiables ici.';warn.innerHTML='';
+    var h='<tr><th>Contrat</th><th>Aller-retour / contrat</th></tr>';
+    FEE_CONTRACTS.forEach(function(k){h+='<tr><td>'+k+'</td><td>'+(COMMISSIONS[k]!=null?COMMISSIONS[k].toFixed(2)+' $':'—')+'</td></tr>';});
+    tb.innerHTML=h;
+  }else{
+    var pl=NT_PLANS[c.plan];
+    note.textContent='Commission '+c.plan+' : micro '+pl.micro.toFixed(2)+' $ / standard '+pl.std.toFixed(2)+' $ par côté et par contrat, plus frais de compensation, plus frais de bourse et NFA. Tout est calculé par côté puis doublé pour l’aller-retour.';
+    var miss=FEE_CONTRACTS.filter(function(k){return !(c.exch[k]>0);}).filter(function(k){return ['MGC','MNQ','MES','MCL'].indexOf(k)>=0;});
+    warn.innerHTML=miss.length?'<div class="fee-warn"><b>Frais de bourse + NFA à renseigner</b> pour : '+miss.join(', ')+'. NinjaTrader publie ces montants contrat par contrat sur sa page « Commissions » (filtre Exchange : All, vue Full Detail), ils varient selon le contrat. Tant qu’ils sont à 0, le journal sous-estime tes frais.</div>':'';
+    var h2='<tr><th>Contrat</th><th>Commission / côté</th><th>Compensation / côté</th><th>Bourse + NFA / côté</th><th>Total / côté</th><th>Aller-retour</th></tr>';
+    FEE_CONTRACTS.forEach(function(k){
+      var comm=NT_MICROS.indexOf(k)>=0?pl.micro:pl.std,side=feeSide(k,c);
+      h2+='<tr><td>'+k+'</td><td>'+comm.toFixed(2)+' $</td><td>'+(c.clearing||0).toFixed(2)+' $</td><td><input class="fee-in" type="number" min="0" step="0.01" value="'+(c.exch[k]||0)+'" onchange="feeSetExch(\''+k+'\',this.value)"> $</td><td>'+side.toFixed(2)+' $</td><td><b>'+(2*side).toFixed(2)+' $</b></td></tr>';
+    });
+    h2+='<tr><td>Compensation (tous)</td><td></td><td><input class="fee-in" type="number" min="0" step="0.01" value="'+(c.clearing||0)+'" onchange="feeSetClearing(this.value)"> $</td><td></td><td></td><td></td></tr>';
+    tb.innerHTML=h2;
+  }
+  var f=c.fixed;
+  document.getElementById('fx-label').value=f.label||'';document.getElementById('fx-amount').value=f.amount;document.getElementById('fx-cur').value=f.cur;document.getElementById('fx-rate').value=f.rate||'';
+  var u=feeFixedUSD(c);
+  document.getElementById('fx-note').textContent=u===null?'Renseigne le taux € → $ pour convertir ce montant en dollars.':'Soit '+u.toFixed(2)+' $ par mois, déduits dans le tableau ci-dessous. NinjaTrader affiche 48 $ par mois pour le lot CME Group niveau 2 (CME, CBOT, NYMEX, COMEX, non professionnel).';
+  renderFeeMonths();
+}
+function feeSetPlan(v){var c=feeCfg();c.plan=v;feeSave(c);renderFees();}
+function feeSetExch(k,v){var c=feeCfg();c.exch[k]=Math.max(0,parseFloat(v)||0);feeSave(c);renderFees();}
+function feeSetClearing(v){var c=feeCfg();c.clearing=Math.max(0,parseFloat(v)||0);feeSave(c);renderFees();}
+function feeSaveFixed(){
+  var c=feeCfg();c.fixed={label:document.getElementById('fx-label').value,amount:parseFloat(document.getElementById('fx-amount').value)||0,cur:document.getElementById('fx-cur').value,rate:document.getElementById('fx-rate').value};
+  feeSave(c);var u=feeFixedUSD(c);
+  document.getElementById('fx-note').textContent=u===null?'Renseigne le taux € → $ pour convertir ce montant en dollars.':'Soit '+u.toFixed(2)+' $ par mois.';
+  renderFeeMonths();
+}
+function feeReset(){if(!confirm('Remettre les valeurs par défaut pour ce compte ?'))return;try{localStorage.removeItem(feeKey());}catch(e){}delete _feeCache[feeKey()];renderFees();}
+function feeRecalc(){
+  var closed=trades.filter(function(t){return t.status==='closed';});
+  if(!closed.length){alert('Aucun trade fermé sur ce compte.');return;}
+  if(!confirm('Recalculer la commission et le net de '+closed.length+' trades fermés avec le profil actuel ? Cette action modifie les trades enregistrés.'))return;
+  closed.forEach(function(t){var cm=getCommission(t.symbol,t.lots||t.size||1);t.commission=cm;t.netPnl=(t.pnl||0)-cm;var id=t.id||t._id;if(id)apiPut(id,t).catch(function(e){console.error('Update error:',e);});});
+  renderFees();if(typeof renderDashboard==='function')renderDashboard();
+}
+function renderFeeMonths(){
+  var tb=document.getElementById('fee-months'),c=feeCfg(),fx=feeFixedUSD(c),m={};
+  trades.filter(function(t){return t.status==='closed'&&t.date;}).forEach(function(t){
+    var k=t.date.slice(0,7);if(!m[k])m[k]={n:0,g:0,c:0};
+    m[k].n++;m[k].g+=t.pnl||0;m[k].c+=(t.commission!=null?t.commission:getCommission(t.symbol,t.lots||t.size||1));
+  });
+  var keys=Object.keys(m).sort().reverse();
+  if(!keys.length){tb.innerHTML='<tr><td style="color:var(--text3)">Aucun trade fermé sur ce compte.</td></tr>';return;}
+  var h='<tr><th>Mois</th><th>Trades</th><th>Brut</th><th>Commissions</th><th>Net trades</th><th>Frais fixes</th><th>Net final</th></tr>',tot={g:0,c:0,f:0,f0:0};
+  function col(v){return v>0?'var(--green)':v<0?'var(--red)':'var(--text3)';}
+  function sg(v){return (v>0?'+':'')+v.toFixed(2)+' $';}
+  keys.forEach(function(k){
+    var r=m[k],net=r.g-r.c,fixed=fx===null?0:fx,fin=net-fixed;
+    tot.g+=r.g;tot.c+=r.c;tot.f+=fixed;
+    h+='<tr><td>'+k.slice(5)+'/'+k.slice(0,4)+'</td><td>'+r.n+'</td><td style="color:'+col(r.g)+'">'+sg(r.g)+'</td><td style="color:var(--red)">-'+r.c.toFixed(2)+' $</td><td style="color:'+col(net)+'">'+sg(net)+'</td><td style="color:var(--red)">'+(fx===null?'—':'-'+fixed.toFixed(2)+' $')+'</td><td style="color:'+col(fin)+';font-weight:700">'+sg(fin)+'</td></tr>';
+  });
+  var tn=tot.g-tot.c,tf=tn-tot.f;
+  h+='<tr><td><b>Total</b></td><td></td><td style="color:'+col(tot.g)+'"><b>'+sg(tot.g)+'</b></td><td style="color:var(--red)"><b>-'+tot.c.toFixed(2)+' $</b></td><td style="color:'+col(tn)+'"><b>'+sg(tn)+'</b></td><td style="color:var(--red)"><b>'+(fx===null?'—':'-'+tot.f.toFixed(2)+' $')+'</b></td><td style="color:'+col(tf)+'"><b>'+sg(tf)+'</b></td></tr>';
+  tb.innerHTML=h;
+}
+
 function showPage(p,el){
   document.querySelectorAll('.page').forEach(function(x){x.classList.remove('active');});
   document.querySelectorAll('.nav-item').forEach(function(x){x.classList.remove('active');});
@@ -1036,6 +1172,7 @@ function showPage(p,el){
   if(p==='apex')renderApexDashboard();
   if(p==='market')renderMarket();
   if(p==='expect')renderExpect();
+  if(p==='fees')renderFees();
 }
 
 function showPageM(p,btn){
