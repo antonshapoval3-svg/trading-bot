@@ -1849,10 +1849,12 @@ function buildDayMap(){
   var map={};
   trades.forEach(function(t){
     if(!t.date)return;
-    if(!map[t.date])map[t.date]={pnl:0,count:0,wins:0,losses:0,open:0,symbols:[]};
+    if(!map[t.date])map[t.date]={pnl:0,gross:0,comm:0,count:0,wins:0,losses:0,open:0,symbols:[]};
     if(t.status==='closed'||(t.pnl&&t.pnl!==0)){
-      map[t.date].pnl+=(t.pnl||0);
-      if(t.pnl>0)map[t.date].wins++;else if(t.pnl<0)map[t.date].losses++;
+      var cm=(t.commission!=null?t.commission:getCommission(t.symbol,t.lots||t.size||1))||0;
+      var nt=t.netPnl!=null?t.netPnl:(t.pnl||0)-cm;
+      map[t.date].pnl+=nt;map[t.date].gross+=(t.pnl||0);map[t.date].comm+=cm;
+      if(nt>0)map[t.date].wins++;else if(nt<0)map[t.date].losses++;
     }else{map[t.date].open++;}
     map[t.date].count++;
     if(t.symbol&&map[t.date].symbols.indexOf(t.symbol)===-1)map[t.date].symbols.push(t.symbol);
@@ -2019,7 +2021,7 @@ function renderCalendar(){
           var tip=document.getElementById('cal-tooltip');
           var ps=(dd.pnl>0?'+':'')+dd.pnl.toFixed(2)+'$';
           var wr=dd.count>0?Math.round((dd.wins)/dd.count*100):0;
-          tip.innerHTML='<strong style="color:var(--text)">'+d+' '+MONTHS[calM]+'</strong><br>P&L : <span style="color:'+(dd.pnl>0?'var(--green)':'var(--red)')+'">'+ps+'</span><br>Trades : '+dd.count+(dd.open>0?' ('+dd.open+' ouv.)':'')+'<br>'+dd.wins+'W / '+dd.losses+'L<br>Actifs : '+(dd.symbols.join(', ')||'—');
+          tip.innerHTML='<strong style="color:var(--text)">'+d+' '+MONTHS[calM]+'</strong><br>P&L net : <span style="color:'+(dd.pnl>0?'var(--green)':'var(--red)')+'">'+ps+'</span><br><span style="color:var(--text3)">Brut '+(dd.gross>0?'+':'')+dd.gross.toFixed(2)+'$ · frais -'+dd.comm.toFixed(2)+'$</span><br>Trades : '+dd.count+(dd.open>0?' ('+dd.open+' ouv.)':'')+'<br>'+dd.wins+'W / '+dd.losses+'L<br>Actifs : '+(dd.symbols.join(', ')||'—');
           tip.style.display='block';moveTip(ev);
         });
         cell.addEventListener('mousemove',moveTip);
