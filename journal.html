@@ -230,6 +230,14 @@ tr:hover td{background:var(--bg3)}
 .ex-tbl.drag td{cursor:grabbing}
 .ex-tbl td.me::after{content:'';position:absolute;top:4px;right:4px;width:7px;height:7px;border-radius:50%;background:#fff;opacity:.9}
 #ex-pick{margin-top:10px;font-size:13px;color:var(--text2)}
+.strat-sel{background:var(--bg3);border:1px solid var(--border);border-radius:5px;color:var(--text2);font-family:var(--font);font-size:11px;padding:3px 4px;max-width:140px}
+.strat-sel.none{color:var(--text3);border-style:dashed}
+.sbar{height:8px;border-radius:4px;min-width:2px}
+.st-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:14px}
+.st-card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:12px 14px}
+.st-card .l{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.05em}
+.st-card .v{font-size:17px;font-weight:700;margin:4px 0 2px}
+.st-card .s{font-size:12px;color:var(--text2)}
 .fee-in{width:78px;padding:4px 6px;background:var(--bg3);border:1px solid var(--border);border-radius:5px;color:var(--text);font-family:var(--font);font-size:12px;text-align:right}
 .fee-tbl{width:100%;border-collapse:collapse;font-size:13px}
 .fee-tbl th{font-size:11px;color:var(--text3);font-weight:500;padding:6px 8px;text-align:right}
@@ -279,6 +287,7 @@ tr:hover td{background:var(--bg3)}
   <div class="nav-item" onclick="showPage('market',this)"><i class="ti ti-world"></i> Marchés</div>
   <div class="nav-item" onclick="showPage('expect',this)"><i class="ti ti-table"></i> Espérance de gain</div>
   <div class="nav-item" onclick="showPage('fees',this)"><i class="ti ti-receipt"></i> Frais &amp; commissions</div>
+  <div class="nav-item" onclick="showPage('strats',this)"><i class="ti ti-target"></i> Stratégies</div>
   <div style="flex:1"></div>
 
   <!-- COACH PANEL -->
@@ -428,7 +437,7 @@ tr:hover td{background:var(--bg3)}
           <div class="field"><label>Taille (lots)</label><input id="f-size" type="number" placeholder="1" step="any"></div>
           <div class="field"><label>Statut</label><select id="f-status"><option value="open">Ouvert</option><option value="closed">Fermé</option></select></div>
           <div class="field"><label>Gain / Perte ($)</label><input id="f-pnl" type="number" placeholder="0.00" step="any"></div>
-          <div class="field"><label>Stratégie</label><select id="f-strategy"><option>EMA + VWAP</option><option>OPR + Retest</option><option>TPO / POC</option><option>Confluence Multi-TF</option><option>Breakout</option><option>Support/Résistance</option><option>Zone Fibonacci</option><option>Rotation</option><option>Tendance</option><option>Autre</option></select></div>
+          <div class="field"><label>Stratégie</label><select id="f-strategy"><option>EMA + VWAP</option><option>OPR + Retest</option><option>TPO / POC</option><option>Confluence Multi-TF</option><option>Breakout</option><option>Support/Résistance</option><option>Zone Fibonacci</option><option>Rotation</option><option>Tendance</option><option>Correction rapide</option><option>2e correction</option><option>Excès</option><option>Autre</option></select></div>
           <div class="field"><label>Session</label><select id="f-session"><option value="US">🇺🇸 US (15h30-17h)</option><option value="Europe">🇪🇺 Europe (8h-9h30)</option></select></div>
           <div class="field"><label>Erreur</label><select id="f-error" onchange="toggleCustomError('f-error-custom',this.value)"><option value="">Aucune ✅</option><option value="FOMO">FOMO</option><option value="Revenge">Revenge</option><option value="Overtrading">Overtrading</option><option value="SL déplacé">SL déplacé</option><option value="TP trop tôt">TP trop tôt</option><option value="Contre tendance">Contre tendance</option><option value="Mauvais timing">Mauvais timing</option><option value="Taille trop grande">Taille trop grande</option><option value="Pas de setup">Pas de setup</option><option value="Autre">Autre</option></select><input id="f-error-custom" type="text" placeholder="Décris ton erreur..." style="display:none;margin-top:6px;width:100%;box-sizing:border-box"></div>
           <div class="field"><label>Émotion</label><select id="f-emotion"><option>Neutre</option><option>Confiant</option><option>Hésitant</option><option>FOMO</option><option>Stressé</option><option>Discipliné</option></select></div>
@@ -555,6 +564,29 @@ tr:hover td{background:var(--bg3)}
       </div>
     </div>
 
+    <!-- STRATEGIES -->
+    <div id="page-strats" class="page">
+      <div class="m-note">Classement de tes stratégies d'après le <b>net</b> (frais déduits) des trades fermés du compte sélectionné. Une stratégie n'apparaît que si tu l'as renseignée sur le trade : choisis-la directement dans la colonne « Stratégie » de l'Historique.</div>
+      <div class="card" style="margin-bottom:14px">
+        <div class="ex-sim" style="grid-template-columns:minmax(180px,260px) 1fr;align-items:end">
+          <div class="field"><label>Période</label>
+            <select id="st-period" onchange="renderStrats()">
+              <option value="0">Toute la période</option>
+              <option value="7">7 derniers jours</option>
+              <option value="30" selected>30 derniers jours</option>
+              <option value="90">90 derniers jours</option>
+            </select></div>
+          <div id="st-sum" style="font-size:12px;color:var(--text3);padding-bottom:8px"></div>
+        </div>
+      </div>
+      <div class="st-cards" id="st-cards"></div>
+      <div class="card">
+        <div class="card-title">Détail par stratégie</div>
+        <div style="overflow:auto"><table class="fee-tbl" id="st-tbl"></table></div>
+        <div id="st-note" style="font-size:12px;color:var(--text3);margin-top:10px"></div>
+      </div>
+    </div>
+
     <!-- FRAIS -->
     <div id="page-fees" class="page">
       <div class="m-note">Choisis comment les commissions sont calculées pour le compte sélectionné. Tous les calculs du journal (historique, dashboard, récap PDF) utilisent ce profil pour les nouveaux trades et les imports. Les trades déjà enregistrés gardent leur commission, sauf si tu cliques sur « Recalculer ».</div>
@@ -609,7 +641,7 @@ tr:hover td{background:var(--bg3)}
       <div class="field"><label>Taille</label><input id="edit-size" type="number" step="any"></div>
       <div class="field"><label>Statut</label><select id="edit-status"><option value="open">Ouvert</option><option value="closed">Fermé</option></select></div>
       <div class="field"><label>P&L ($)</label><input id="edit-pnl" type="number" step="any"></div>
-      <div class="field"><label>Stratégie</label><select id="edit-strategy"><option>EMA + VWAP</option><option>OPR + Retest</option><option>TPO / POC</option><option>Confluence Multi-TF</option><option>Breakout</option><option>Support/Résistance</option><option>Zone Fibonacci</option><option>Rotation</option><option>Tendance</option><option>Autre</option></select></div>
+      <div class="field"><label>Stratégie</label><select id="edit-strategy"><option value="">— Non renseignée —</option><option>EMA + VWAP</option><option>OPR + Retest</option><option>TPO / POC</option><option>Confluence Multi-TF</option><option>Breakout</option><option>Support/Résistance</option><option>Zone Fibonacci</option><option>Rotation</option><option>Tendance</option><option>Correction rapide</option><option>2e correction</option><option>Excès</option><option>Autre</option></select></div>
       <div class="field"><label>Émotion</label><select id="edit-emotion"><option>Neutre</option><option>Confiant</option><option>Hésitant</option><option>FOMO</option><option>Stressé</option><option>Discipliné</option></select></div>
       <div class="field"><label>Erreur commise</label><select id="edit-error" onchange="toggleCustomError('edit-error-custom',this.value)"><option value="">Aucune ✅</option><option value="FOMO">FOMO</option><option value="Revenge">Revenge</option><option value="Overtrading">Overtrading</option><option value="SL déplacé">SL déplacé</option><option value="TP trop tôt">TP trop tôt</option><option value="Contre tendance">Contre tendance</option><option value="Mauvais timing">Mauvais timing</option><option value="Taille trop grande">Taille trop grande</option><option value="Pas de setup">Pas de setup</option><option value="Autre">Autre</option></select><input id="edit-error-custom" type="text" placeholder="Décris ton erreur..." style="display:none;margin-top:6px;width:100%;box-sizing:border-box"></div>
       <div class="field"><label>Session</label><select id="edit-session"><option value="Europe">Europe</option><option value="US">US</option><option value="Autre">Autre</option></select></div>
@@ -721,6 +753,7 @@ tr:hover td{background:var(--bg3)}
     <button class="bnav-btn" onclick="showPageM('market',this)"><i class="ti ti-world"></i>Marchés</button>
     <button class="bnav-btn" onclick="showPageM('expect',this)"><i class="ti ti-table"></i>Espérance</button>
     <button class="bnav-btn" onclick="showPageM('fees',this)"><i class="ti ti-receipt"></i>Frais</button>
+    <button class="bnav-btn" onclick="showPageM('strats',this)"><i class="ti ti-target"></i>Stratégies</button>
   </div>
 </nav>
 
@@ -802,7 +835,7 @@ document.getElementById('f-date').value=new Date().toISOString().split('T')[0];
 var sb=localStorage.getItem(balKey());if(sb)document.getElementById('account-balance').value=sb;
 loadTrades();
 
-var PAGE_TITLES={dashboard:'Dashboard',import:'Import CSV',add:'Nouveau trade',trades:'Historique',notes:'Notes',market:'Marchés',expect:'Espérance de gain',fees:'Frais & commissions'};
+var PAGE_TITLES={dashboard:'Dashboard',import:'Import CSV',add:'Nouveau trade',trades:'Historique',notes:'Notes',market:'Marchés',expect:'Espérance de gain',fees:'Frais & commissions',strats:'Stratégies'};
 
 // ===== MARCHES =====
 function defaultMarket(){
@@ -1161,6 +1194,60 @@ function renderFeeMonths(){
   tb.innerHTML=h;
 }
 
+
+// ===== STRATEGIES =====
+var STRAT_LIST=['EMA + VWAP','OPR + Retest','TPO / POC','Confluence Multi-TF','Breakout','Support/Résistance','Zone Fibonacci','Rotation','Tendance','Correction rapide','2e correction','Excès','Autre'];
+function sEsc(x){return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function stratSelect(id,cur){
+  var list=STRAT_LIST.slice();if(cur&&list.indexOf(cur)<0)list.push(cur);
+  var h='<select class="strat-sel'+(cur?'':' none')+'" onchange="setTradeStrategy(\''+id+'\',this.value)"><option value=""'+(cur?'':' selected')+'>— choisir —</option>';
+  list.forEach(function(o){h+='<option'+(o===cur?' selected':'')+'>'+sEsc(o)+'</option>';});
+  return h+'</select>';
+}
+function setTradeStrategy(id,val){
+  var idx=trades.findIndex(function(t){return (t.id||t._id||'').toString()===id.toString();});if(idx===-1)return;
+  if(val)trades[idx].strategy=val;else delete trades[idx].strategy;
+  apiPut(trades[idx].id||trades[idx]._id,trades[idx]).catch(function(e){console.error('Update error:',e);});
+  renderTrades();
+}
+function tradeNet(t){var cm=(t.commission!=null?t.commission:getCommission(t.symbol,t.lots||t.size||1))||0;return t.netPnl!=null?t.netPnl:(t.pnl||0)-cm;}
+function renderStrats(){
+  var days=parseInt(document.getElementById('st-period').value,10)||0,cut='';
+  if(days){var d=new Date();d.setDate(d.getDate()-days);cut=d.toISOString().slice(0,10);}
+  var g={},tot={n:0,net:0},untagged=0;
+  trades.forEach(function(t){
+    if(t.status!=='closed'||!t.date)return;if(cut&&t.date<cut)return;
+    var k=t.strategy||'Sans stratégie';if(!t.strategy)untagged++;
+    var net=tradeNet(t),cm=(t.commission!=null?t.commission:getCommission(t.symbol,t.lots||t.size||1))||0;
+    if(!g[k])g[k]={name:k,n:0,w:0,l:0,net:0,gain:0,loss:0,fees:0,best:-1e9,worst:1e9};
+    var r=g[k];r.n++;r.net+=net;r.fees+=cm;
+    if(net>0){r.w++;r.gain+=net;}else if(net<0){r.l++;r.loss+=net;}
+    r.best=Math.max(r.best,net);r.worst=Math.min(r.worst,net);tot.n++;tot.net+=net;
+  });
+  var rows=Object.keys(g).map(function(k){var r=g[k];r.wr=r.n?r.w/r.n*100:0;r.exp=r.n?r.net/r.n:0;r.pf=r.loss<0?r.gain/Math.abs(r.loss):(r.gain>0?Infinity:0);r.avgW=r.w?r.gain/r.w:0;r.avgL=r.l?r.loss/r.l:0;return r;}).sort(function(a,b){return b.net-a.net;});
+  var cardsEl=document.getElementById('st-cards'),tb=document.getElementById('st-tbl');
+  function col(v){return v>0?'var(--green)':v<0?'var(--red)':'var(--text3)';}
+  function sg(v,d){return (v>0?'+':'')+v.toFixed(d==null?2:d)+' $';}
+  document.getElementById('st-sum').textContent=tot.n?tot.n+' trades fermés · net '+sg(tot.net)+(untagged?' · '+untagged+' sans stratégie':''):'';
+  if(!rows.length){cardsEl.innerHTML='';tb.innerHTML='<tr><td style="color:var(--text3)">Aucun trade fermé sur cette période.</td></tr>';document.getElementById('st-note').textContent='';return;}
+  var ok=rows.filter(function(r){return r.n>=5&&r.name!=='Sans stratégie';}).slice().sort(function(a,b){return b.exp-a.exp;});
+  function card(lbl,r,extra){return '<div class="st-card"><div class="l">'+lbl+'</div><div class="v">'+sEsc(r.name)+'</div><div class="s" style="color:'+col(r.exp)+'">'+sg(r.exp)+' par trade · '+r.n+' trades · '+r.wr.toFixed(0)+' % gagnants</div></div>';}
+  var ch='';
+  if(ok.length){ch+=card('Meilleure espérance par trade',ok[0]);if(ok.length>1)ch+=card('Pire espérance par trade',ok[ok.length-1]);}
+  else ch+='<div class="st-card"><div class="l">Classement</div><div class="v">Pas assez de données</div><div class="s">Il faut au moins 5 trades par stratégie pour la classer. Renseigne la stratégie dans l\u2019Historique.</div></div>';
+  var mostTraded=rows.filter(function(r){return r.name!=='Sans stratégie';}).slice().sort(function(a,b){return b.n-a.n;})[0];
+  if(mostTraded)ch+='<div class="st-card"><div class="l">La plus utilisée</div><div class="v">'+sEsc(mostTraded.name)+'</div><div class="s">'+mostTraded.n+' trades · net '+sg(mostTraded.net)+'</div></div>';
+  cardsEl.innerHTML=ch;
+  var maxAbs=Math.max.apply(null,rows.map(function(r){return Math.abs(r.net);}))||1;
+  var h='<tr><th>Stratégie</th><th>Trades</th><th>Gagnants</th><th>Net</th><th style="min-width:110px"></th><th>Par trade</th><th>Profit factor</th><th>Gain moy.</th><th>Perte moy.</th><th>Frais</th></tr>';
+  rows.forEach(function(r){
+    var w=Math.round(Math.abs(r.net)/maxAbs*100);
+    h+='<tr><td>'+sEsc(r.name)+(r.n<10?' <span title="Moins de 10 trades : statistiques peu fiables" style="color:var(--yellow,#f59e0b);cursor:help">⚠</span>':'')+'</td><td>'+r.n+'</td><td>'+r.wr.toFixed(0)+' %</td><td style="color:'+col(r.net)+';font-weight:700">'+sg(r.net)+'</td><td style="text-align:left"><div class="sbar" style="width:'+w+'%;background:'+col(r.net)+'"></div></td><td style="color:'+col(r.exp)+'">'+sg(r.exp)+'</td><td>'+(r.pf===Infinity?'∞':r.pf.toFixed(2))+'</td><td style="color:var(--green)">'+(r.w?sg(r.avgW):'—')+'</td><td style="color:var(--red)">'+(r.l?sg(r.avgL):'—')+'</td><td style="color:var(--text3)">-'+r.fees.toFixed(2)+' $</td></tr>';
+  });
+  tb.innerHTML=h;
+  document.getElementById('st-note').textContent='⚠ = moins de 10 trades : le résultat peut venir du hasard. Profit factor = gains ÷ pertes (au-dessus de 1, la stratégie gagne de l\u2019argent). Tous les montants sont nets des frais.';
+}
+
 function showPage(p,el){
   document.querySelectorAll('.page').forEach(function(x){x.classList.remove('active');});
   document.querySelectorAll('.nav-item').forEach(function(x){x.classList.remove('active');});
@@ -1174,6 +1261,7 @@ function showPage(p,el){
   if(p==='market')renderMarket();
   if(p==='expect')renderExpect();
   if(p==='fees')renderFees();
+  if(p==='strats')renderStrats();
 }
 
 function showPageM(p,btn){
@@ -1341,7 +1429,7 @@ function renderTrades(){
       lastDate=t.date;
     }
     var tradeComm=t.commission!=null?t.commission:getCommission(t.symbol,t.lots||t.size||1);
-    var tcol=tColor(t);var row='<tr'+(tcol?' style="background:'+tcol+'1f;box-shadow:inset 3px 0 0 '+tcol+'"':'')+'><td style="white-space:nowrap"><span class="cdot" data-id="'+tid+'" title="Marquer d\'une couleur" style="'+(tcol?'background:'+tcol+';border-color:'+tcol:'')+'"></span>'+t.date+'</td><td><strong>'+t.symbol+'</strong></td><td><span class="badge '+(t.side==='BUY'?'buy':'sell')+'">'+(t.side==='BUY'?'Long':'Short')+'</span></td><td style="color:var(--text2)">'+((t.lots||t.size||t.qty||'—'))+'</td><td>'+(t.entry||'—')+'</td><td style="color:var(--red)">'+(t.sl||'—')+'</td><td style="color:var(--green)">'+(t.tp||'—')+'</td><td style="color:var(--green)">'+(t.tp2||'—')+'</td><td>'+(t.size||1)+'</td><td style="color:'+pnlColor+';font-weight:600">'+(t.pnl>0?'+':'')+(t.pnl?t.pnl.toFixed(2):'—')+'</td><td style="color:var(--red);white-space:nowrap" title="Commissions aller-retour, '+(t.lots||t.size||1)+' contrat(s), calculées automatiquement (profil du compte : '+(feeCfg().plan)+')">'+(tradeComm>0?'-'+tradeComm.toFixed(2)+' $':'—')+'</td><td style="color:'+netColor+';font-weight:600">'+(net>0?'+':'')+(net?net.toFixed(2):'—')+'</td><td><span class="badge '+(isOpen?'open':isWin?'win':'loss')+'">'+(isOpen?'Ouvert':isWin?'Win':'Loss')+'</span></td><td style="font-size:11px;color:var(--text2)">'+(t.strategy||'—')+'</td><td style="font-size:11px;color:var(--text3);max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+(t.notes||'—')+'</td><td style="white-space:nowrap"><button class="btn btn-edit" data-id="'+ tid +'" style="padding:3px 8px;font-size:11px;margin-right:4px"><i class="ti ti-pencil"></i></button>'+(isOpen?'<button class="btn success btn-close-trade" data-id="'+ tid +'" style="padding:3px 8px;font-size:11px;margin-right:4px"><i class="ti ti-lock"></i></button>':'')+' <button class="btn danger btn-delete" data-id="'+ tid +'" style="padding:3px 8px;font-size:11px"><i class="ti ti-trash"></i></button></td></tr>'
+    var tcol=tColor(t);var row='<tr'+(tcol?' style="background:'+tcol+'1f;box-shadow:inset 3px 0 0 '+tcol+'"':'')+'><td style="white-space:nowrap"><span class="cdot" data-id="'+tid+'" title="Marquer d\'une couleur" style="'+(tcol?'background:'+tcol+';border-color:'+tcol:'')+'"></span>'+t.date+'</td><td><strong>'+t.symbol+'</strong></td><td><span class="badge '+(t.side==='BUY'?'buy':'sell')+'">'+(t.side==='BUY'?'Long':'Short')+'</span></td><td style="color:var(--text2)">'+((t.lots||t.size||t.qty||'—'))+'</td><td>'+(t.entry||'—')+'</td><td style="color:var(--red)">'+(t.sl||'—')+'</td><td style="color:var(--green)">'+(t.tp||'—')+'</td><td style="color:var(--green)">'+(t.tp2||'—')+'</td><td>'+(t.size||1)+'</td><td style="color:'+pnlColor+';font-weight:600">'+(t.pnl>0?'+':'')+(t.pnl?t.pnl.toFixed(2):'—')+'</td><td style="color:var(--red);white-space:nowrap" title="Commissions aller-retour, '+(t.lots||t.size||1)+' contrat(s), calculées automatiquement (profil du compte : '+(feeCfg().plan)+')">'+(tradeComm>0?'-'+tradeComm.toFixed(2)+' $':'—')+'</td><td style="color:'+netColor+';font-weight:600">'+(net>0?'+':'')+(net?net.toFixed(2):'—')+'</td><td><span class="badge '+(isOpen?'open':isWin?'win':'loss')+'">'+(isOpen?'Ouvert':isWin?'Win':'Loss')+'</span></td><td style="font-size:11px">'+stratSelect(tid,t.strategy)+'</td><td style="font-size:11px;color:var(--text3);max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+(t.notes||'—')+'</td><td style="white-space:nowrap"><button class="btn btn-edit" data-id="'+ tid +'" style="padding:3px 8px;font-size:11px;margin-right:4px"><i class="ti ti-pencil"></i></button>'+(isOpen?'<button class="btn success btn-close-trade" data-id="'+ tid +'" style="padding:3px 8px;font-size:11px;margin-right:4px"><i class="ti ti-lock"></i></button>':'')+' <button class="btn danger btn-delete" data-id="'+ tid +'" style="padding:3px 8px;font-size:11px"><i class="ti ti-trash"></i></button></td></tr>'
     +(t.photo||t.photoExit?'<tr><td colspan="16" style="padding:4px 10px 8px;background:var(--bg3)"><div style="display:flex;gap:6px;align-items:center">'+(t.photo?'<img src="'+t.photo+'" onclick="showPhotoModal(this.src)" title="Photo entree" style="width:48px;height:36px;object-fit:cover;border-radius:4px;border:1px solid var(--border);cursor:zoom-in;transition:transform .15s" onmouseover="this.style.transform=\'scale(1.08)\'" onmouseout="this.style.transform=\'scale(1)\'">':'')+(t.photoExit?'<img src="'+t.photoExit+'" onclick="showPhotoModal(this.src)" title="Photo sortie" style="width:48px;height:36px;object-fit:cover;border-radius:4px;border:1px solid var(--border);cursor:zoom-in;transition:transform .15s" onmouseover="this.style.transform=\'scale(1.08)\'" onmouseout="this.style.transform=\'scale(1)\'">':'')+'</div></td></tr>':'');
     rows.push(row);
   });
@@ -1638,7 +1726,7 @@ function openEditModal(id){
   document.getElementById('edit-size').value=t.size||1;
   document.getElementById('edit-status').value=t.status||'open';
   document.getElementById('edit-pnl').value=t.pnl||'';
-  document.getElementById('edit-strategy').value=t.strategy||'EMA + VWAP';
+  document.getElementById('edit-strategy').value=t.strategy||'';
   document.getElementById('edit-emotion').value=t.emotion||'Neutre';
   var knownErrs=['','FOMO','Revenge','Overtrading','SL d\u00e9plac\u00e9','TP trop t\u00f4t','Contre tendance','Mauvais timing','Taille trop grande','Pas de setup','Autre'];
   var errVal=t.error||'';
