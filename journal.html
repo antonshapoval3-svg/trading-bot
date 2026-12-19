@@ -230,6 +230,14 @@ tr:hover td{background:var(--bg3)}
 .ex-tbl.drag td{cursor:grabbing}
 .ex-tbl td.me::after{content:'';position:absolute;top:4px;right:4px;width:7px;height:7px;border-radius:50%;background:#fff;opacity:.9}
 #ex-pick{margin-top:10px;font-size:13px;color:var(--text2)}
+.ct-tbl td.sym{font-weight:700;white-space:nowrap}
+.ct-tbl tr.mine td{background:rgba(124,58,237,.10)}
+.ct-tbl tr{cursor:pointer}
+.ct-tbl tr:hover td{background:var(--bg3)}
+.ct-res{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}
+.ct-res div{background:var(--bg3);border-radius:8px;padding:8px 10px}
+.ct-res b{display:block;font-size:15px;margin-top:2px}
+.ct-res span{font-size:11px;color:var(--text3)}
 .strat-sel{background:var(--bg3);border:1px solid var(--border);border-radius:5px;color:var(--text2);font-family:var(--font);font-size:11px;padding:3px 4px;max-width:140px}
 .strat-sel.none{color:var(--text3);border-style:dashed}
 .sbar{height:8px;border-radius:4px;min-width:2px}
@@ -288,6 +296,7 @@ tr:hover td{background:var(--bg3)}
   <div class="nav-item" onclick="showPage('expect',this)"><i class="ti ti-table"></i> Espérance de gain</div>
   <div class="nav-item" onclick="showPage('fees',this)"><i class="ti ti-receipt"></i> Frais &amp; commissions</div>
   <div class="nav-item" onclick="showPage('strats',this)"><i class="ti ti-target"></i> Stratégies</div>
+  <div class="nav-item" onclick="showPage('contracts',this)"><i class="ti ti-list-details"></i> Contrats futures</div>
   <div style="flex:1"></div>
 
   <!-- COACH PANEL -->
@@ -564,6 +573,35 @@ tr:hover td{background:var(--bg3)}
       </div>
     </div>
 
+    <!-- CONTRATS -->
+    <div id="page-contracts" class="page">
+      <div class="m-note">Spécifications de référence des principaux contrats à terme. Clique sur une ligne pour la charger dans le calculateur. Les marges ne sont pas affichées : elles changent selon le courtier et les périodes. Vérifie toujours sur le site de la bourse (CME Group, ICE) ou chez ton courtier avant de trader.</div>
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-title">Calculateur <span id="ct-cur" style="text-transform:none;color:var(--text3)"></span></div>
+        <div class="ex-sim" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));align-items:end">
+          <div class="field"><label>Contrat</label><select id="ct-sel" onchange="ctCalc('sel')"></select></div>
+          <div class="field"><label>Nombre de contrats</label><input type="number" id="ct-q" min="1" step="1" value="1" oninput="ctCalc('q')"></div>
+          <div class="field"><label>Ticks</label><input type="number" id="ct-ticks" step="any" oninput="ctCalc('ticks')"></div>
+          <div class="field"><label>Points</label><input type="number" id="ct-pts" step="any" oninput="ctCalc('pts')"></div>
+          <div class="field"><label>Montant ($)</label><input type="number" id="ct-usd" step="any" oninput="ctCalc('usd')"></div>
+        </div>
+        <div class="ct-res" id="ct-res"></div>
+        <div class="ex-sim" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));align-items:end;margin-top:14px">
+          <div class="field"><label>Risque max par trade ($)</label><input type="number" id="ct-risk" min="0" step="any" value="100" oninput="ctRisk()"></div>
+          <div class="field"><label>Stop (ticks)</label><input type="number" id="ct-stop" min="0" step="any" value="20" oninput="ctRisk()"></div>
+          <div id="ct-riskres" style="font-size:13px;color:var(--text2);padding-bottom:8px"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="ex-sim" style="grid-template-columns:minmax(180px,1fr) minmax(160px,240px) auto;align-items:end;margin-bottom:10px">
+          <div class="field"><label>Rechercher</label><input type="text" id="ct-q-search" placeholder="ES, or, crude, euro…" oninput="renderContracts()"></div>
+          <div class="field"><label>Catégorie</label><select id="ct-cat" onchange="renderContracts()"></select></div>
+          <label style="font-size:12px;color:var(--text2);display:flex;gap:6px;align-items:center;padding-bottom:9px"><input type="checkbox" id="ct-mine" onchange="renderContracts()"> Mes contrats</label>
+        </div>
+        <div style="overflow:auto"><table class="fee-tbl ct-tbl" id="ct-tbl"></table></div>
+      </div>
+    </div>
+
     <!-- STRATEGIES -->
     <div id="page-strats" class="page">
       <div class="m-note">Classement de tes stratégies d'après le <b>net</b> (frais déduits) des trades fermés du compte sélectionné. Une stratégie n'apparaît que si tu l'as renseignée sur le trade : choisis-la directement dans la colonne « Stratégie » de l'Historique.</div>
@@ -754,6 +792,7 @@ tr:hover td{background:var(--bg3)}
     <button class="bnav-btn" onclick="showPageM('expect',this)"><i class="ti ti-table"></i>Espérance</button>
     <button class="bnav-btn" onclick="showPageM('fees',this)"><i class="ti ti-receipt"></i>Frais</button>
     <button class="bnav-btn" onclick="showPageM('strats',this)"><i class="ti ti-target"></i>Stratégies</button>
+    <button class="bnav-btn" onclick="showPageM('contracts',this)"><i class="ti ti-list-details"></i>Contrats</button>
   </div>
 </nav>
 
@@ -835,7 +874,7 @@ document.getElementById('f-date').value=new Date().toISOString().split('T')[0];
 var sb=localStorage.getItem(balKey());if(sb)document.getElementById('account-balance').value=sb;
 loadTrades();
 
-var PAGE_TITLES={dashboard:'Dashboard',import:'Import CSV',add:'Nouveau trade',trades:'Historique',notes:'Notes',market:'Marchés',expect:'Espérance de gain',fees:'Frais & commissions',strats:'Stratégies'};
+var PAGE_TITLES={dashboard:'Dashboard',import:'Import CSV',add:'Nouveau trade',trades:'Historique',notes:'Notes',market:'Marchés',expect:'Espérance de gain',fees:'Frais & commissions',strats:'Stratégies',contracts:'Contrats futures'};
 
 // ===== MARCHES =====
 function defaultMarket(){
@@ -1248,6 +1287,110 @@ function renderStrats(){
   document.getElementById('st-note').textContent='⚠ = moins de 10 trades : le résultat peut venir du hasard. Profit factor = gains ÷ pertes (au-dessus de 1, la stratégie gagne de l\u2019argent). Tous les montants sont nets des frais.';
 }
 
+
+// ===== CONTRATS FUTURES =====
+// [symbole, nom, bourse, catégorie, taille du tick, valeur du tick ($), texte du tick (optionnel)]
+var FUT=[
+ ['ES','E-mini S&P 500','CME','Indices actions',0.25,12.5],
+ ['MES','Micro E-mini S&P 500','CME','Indices actions',0.25,1.25],
+ ['NQ','E-mini Nasdaq-100','CME','Indices actions',0.25,5],
+ ['MNQ','Micro E-mini Nasdaq-100','CME','Indices actions',0.25,0.5],
+ ['YM','E-mini Dow ($5)','CBOT','Indices actions',1,5],
+ ['MYM','Micro E-mini Dow','CBOT','Indices actions',1,0.5],
+ ['RTY','E-mini Russell 2000','CME','Indices actions',0.1,5],
+ ['M2K','Micro E-mini Russell 2000','CME','Indices actions',0.1,0.5],
+ ['GC','Or (100 oz)','COMEX','Métaux',0.1,10],
+ ['MGC','Micro Or (10 oz)','COMEX','Métaux',0.1,1],
+ ['SI','Argent (5 000 oz)','COMEX','Métaux',0.005,25],
+ ['SIL','Micro Argent (1 000 oz)','COMEX','Métaux',0.005,5],
+ ['HG','Cuivre (25 000 lb)','COMEX','Métaux',0.0005,12.5],
+ ['MHG','Micro Cuivre (2 500 lb)','COMEX','Métaux',0.0005,1.25],
+ ['PL','Platine (50 oz)','NYMEX','Métaux',0.1,5],
+ ['CL','Pétrole brut WTI (1 000 bbl)','NYMEX','Énergie',0.01,10],
+ ['MCL','Micro Pétrole WTI (100 bbl)','NYMEX','Énergie',0.01,1],
+ ['QM','E-mini Pétrole WTI (500 bbl)','NYMEX','Énergie',0.025,12.5],
+ ['BZ','Pétrole Brent (1 000 bbl)','NYMEX','Énergie',0.01,10],
+ ['NG','Gaz naturel (10 000 MMBtu)','NYMEX','Énergie',0.001,10],
+ ['QG','E-mini Gaz naturel (2 500 MMBtu)','NYMEX','Énergie',0.005,12.5],
+ ['RB','Essence RBOB (42 000 gal)','NYMEX','Énergie',0.0001,4.2],
+ ['HO','Gasoil de chauffage (42 000 gal)','NYMEX','Énergie',0.0001,4.2],
+ ['ZT','Bons du Trésor US 2 ans','CBOT','Taux',0.00390625,7.8125,'1/8 de 1/32'],
+ ['ZF','Bons du Trésor US 5 ans','CBOT','Taux',0.0078125,7.8125,'1/4 de 1/32'],
+ ['ZN','T-Note US 10 ans','CBOT','Taux',0.015625,15.625,'1/2 de 1/32 (1/64)'],
+ ['ZB','T-Bond US 30 ans','CBOT','Taux',0.03125,31.25,'1/32'],
+ ['UB','Ultra T-Bond','CBOT','Taux',0.03125,31.25,'1/32'],
+ ['6E','Euro FX (125 000 €)','CME','Devises',0.00005,6.25],
+ ['M6E','Micro Euro FX (12 500 €)','CME','Devises',0.0001,1.25],
+ ['6B','Livre sterling (62 500 £)','CME','Devises',0.0001,6.25],
+ ['6J','Yen japonais (12,5 M¥)','CME','Devises',0.0000005,6.25],
+ ['6A','Dollar australien (100 000)','CME','Devises',0.0001,10],
+ ['6C','Dollar canadien (100 000)','CME','Devises',0.00005,5],
+ ['DX','Indice dollar US (DXY)','ICE US','Devises',0.005,5],
+ ['ZC','Maïs (5 000 bu), cents','CBOT','Agricoles',0.25,12.5],
+ ['ZW','Blé (5 000 bu), cents','CBOT','Agricoles',0.25,12.5],
+ ['ZS','Soja (5 000 bu), cents','CBOT','Agricoles',0.25,12.5],
+ ['ZM','Tourteau de soja (100 t)','CBOT','Agricoles',0.1,10],
+ ['ZL','Huile de soja (60 000 lb), cents','CBOT','Agricoles',0.01,6],
+ ['BTC','Bitcoin (5 BTC)','CME','Crypto',5,25],
+ ['MBT','Micro Bitcoin (0,1 BTC)','CME','Crypto',5,0.5],
+ ['ETH','Ether (50 ETH)','CME','Crypto',0.25,12.5],
+ ['MET','Micro Ether (0,1 ETH)','CME','Crypto',0.5,0.05],
+ ['VX','Futures VIX','CFE','Volatilité',0.05,50]
+];
+var MY_FUT=['MGC','MCL','MNQ','MES'];
+function ctNum(v,max){if(v==null||!isFinite(v))return '—';var d=max==null?8:max;var t=Number(v).toFixed(d).replace(/0+$/,'').replace(/\.$/,'');var parts=t.split('.');parts[0]=parts[0].replace(/\B(?=(\d{3})+(?!\d))/g,'\u202f');return parts.join(',');}
+function ctSpec(sym){var f=FUT.find(function(x){return x[0]===sym;});if(!f)return null;return{sym:f[0],name:f[1],ex:f[2],cat:f[3],tick:f[4],tv:f[5],txt:f[6]||'',pv:f[5]/f[4],tpp:1/f[4]};}
+function renderContracts(){
+  var cs=document.getElementById('ct-cat');
+  if(!cs.options.length){var cats=['Toutes'];FUT.forEach(function(f){if(cats.indexOf(f[3])<0)cats.push(f[3]);});cs.innerHTML=cats.map(function(c){return '<option>'+sEsc(c)+'</option>';}).join('');}
+  var sel=document.getElementById('ct-sel');
+  if(!sel.options.length){sel.innerHTML=FUT.map(function(f){return '<option value="'+f[0]+'">'+f[0]+' — '+sEsc(f[1])+'</option>';}).join('');sel.value='MES';ctCalc('sel');}
+  var q=(document.getElementById('ct-q-search').value||'').toLowerCase().trim(),cat=cs.value,mine=document.getElementById('ct-mine').checked;
+  var h='<tr><th>Symbole</th><th>Contrat</th><th>Bourse</th><th>Taille du tick</th><th>Valeur du tick</th><th>Ticks par point</th><th>Valeur du point</th></tr>';
+  var n=0;
+  FUT.forEach(function(f){
+    if(cat&&cat!=='Toutes'&&f[3]!==cat)return;if(mine&&MY_FUT.indexOf(f[0])<0)return;
+    if(q&&(f[0]+' '+f[1]+' '+f[3]).toLowerCase().indexOf(q)<0)return;
+    var c=ctSpec(f[0]);n++;
+    h+='<tr class="'+(MY_FUT.indexOf(c.sym)>=0?'mine':'')+'" onclick="ctPick(\''+c.sym+'\')"><td class="sym">'+c.sym+(MY_FUT.indexOf(c.sym)>=0?' ★':'')+'</td><td>'+sEsc(c.name)+'</td><td>'+c.ex+'</td><td>'+ctNum(c.tick)+(c.txt?' <span style="color:var(--text3);font-size:11px">('+c.txt+')</span>':'')+'</td><td>'+ctNum(c.tv,4)+' $</td><td>'+ctNum(c.tpp,4)+'</td><td>'+ctNum(c.pv,2)+' $</td></tr>';
+  });
+  if(!n)h+='<tr><td colspan="7" style="color:var(--text3);text-align:left">Aucun contrat ne correspond.</td></tr>';
+  document.getElementById('ct-tbl').innerHTML=h;
+  ctRisk();
+}
+function ctPick(sym){document.getElementById('ct-sel').value=sym;document.getElementById('ct-ticks').value='';document.getElementById('ct-pts').value='';document.getElementById('ct-usd').value='';ctCalc('sel');window.scrollTo({top:0,behavior:'smooth'});}
+function ctCalc(from){
+  var c=ctSpec(document.getElementById('ct-sel').value);if(!c)return;
+  var q=Math.max(1,parseFloat(document.getElementById('ct-q').value)||1);
+  var T=document.getElementById('ct-ticks'),P=document.getElementById('ct-pts'),U=document.getElementById('ct-usd');
+  var ticks=null;
+  if(from==='ticks')ticks=parseFloat(T.value);
+  else if(from==='pts')ticks=parseFloat(P.value)*c.tpp;
+  else if(from==='usd')ticks=parseFloat(U.value)/(c.tv*q);
+  else if(T.value!=='')ticks=parseFloat(T.value);
+  if(ticks!=null&&isFinite(ticks)){
+    if(from!=='ticks')T.value=+ticks.toFixed(6);
+    if(from!=='pts')P.value=+(ticks*c.tick).toFixed(8);
+    if(from!=='usd')U.value=+(ticks*c.tv*q).toFixed(4);
+  }
+  document.getElementById('ct-cur').textContent='— '+c.sym+' · '+c.name;
+  document.getElementById('ct-res').innerHTML=
+    '<div><span>Taille du tick</span><b>'+ctNum(c.tick)+'</b></div>'+
+    '<div><span>Valeur du tick</span><b>'+ctNum(c.tv,4)+' $</b></div>'+
+    '<div><span>Ticks par point</span><b>'+ctNum(c.tpp,4)+'</b></div>'+
+    '<div><span>Valeur du point</span><b>'+ctNum(c.pv,2)+' $</b></div>'+
+    '<div><span>Pour '+q+' contrat'+(q>1?'s':'')+' : 1 tick</span><b>'+ctNum(c.tv*q,4)+' $</b></div>'+
+    '<div><span>Pour '+q+' contrat'+(q>1?'s':'')+' : 1 point</span><b>'+ctNum(c.pv*q,2)+' $</b></div>';
+  ctRisk();
+}
+function ctRisk(){
+  var el=document.getElementById('ct-riskres');if(!el)return;var c=ctSpec(document.getElementById('ct-sel').value);if(!c)return;
+  var risk=parseFloat(document.getElementById('ct-risk').value)||0,st=parseFloat(document.getElementById('ct-stop').value)||0;
+  if(!(risk>0&&st>0)){el.textContent='';return;}
+  var perC=st*c.tv,n=Math.floor(risk/perC);
+  el.innerHTML='Un stop de '+ctNum(st)+' ticks coûte <b>'+ctNum(perC,2)+' $</b> par contrat ('+ctNum(st*c.tick)+' points). Avec '+ctNum(risk,2)+' $ de risque max : '+(n>=1?'<b>'+n+' contrat'+(n>1?'s':'')+'</b> (risque réel '+ctNum(n*perC,2)+' $).':'<b>0 contrat</b> : un seul contrat dépasse ton risque.');
+}
+
 function showPage(p,el){
   document.querySelectorAll('.page').forEach(function(x){x.classList.remove('active');});
   document.querySelectorAll('.nav-item').forEach(function(x){x.classList.remove('active');});
@@ -1262,6 +1405,7 @@ function showPage(p,el){
   if(p==='expect')renderExpect();
   if(p==='fees')renderFees();
   if(p==='strats')renderStrats();
+  if(p==='contracts')renderContracts();
 }
 
 function showPageM(p,btn){
